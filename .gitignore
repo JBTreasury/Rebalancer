@@ -8,3 +8,6 @@ docs/ai-usage.md
 
 # Local secrets
 .env
+
+# Build output
+target/

@@ -2,7 +2,7 @@
 
 Rebalancer spots when a portfolio has drifted from its target mix, proposes the trades to fix it, checks them against compliance rules, and applies the fills exactly once.
 
-> **Status: design stage.** There is no application code yet. This README describes the planned first version. All data is simulated, and nothing here is investment advice.
+> **Status: design stage.** The application starts but has no features yet. This README describes the planned first version. All data is simulated, and nothing here is investment advice.
 
 ## How it works
 
@@ -50,15 +50,18 @@ flowchart TB
 
 ## Run it locally
 
-_Not runnable yet. These are the intended steps, to be confirmed from a clean clone._
-
-You will need Docker.
+You will need Docker and JDK 25.
 
 ```bash
 git clone https://github.com/JBTreasury/Rebalancer.git
 cd Rebalancer
-docker compose up
+docker compose up -d --wait   # Postgres, Kafka and Schema Registry
+./mvnw spring-boot:run        # on Windows: .\mvnw.cmd spring-boot:run
 ```
+
+Check http://localhost:8080/actuator/health, which should report `UP`. There are no features to try yet.
+
+Run all tests with `./mvnw verify`. Docker must be running, because the integration tests start their own Postgres and Kafka.
 
 ## What it proves
 

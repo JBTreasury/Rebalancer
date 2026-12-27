@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: rebalancer
+  datasource:
+    # Local defaults match compose.yaml. Hosted environments override them.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/rebalancer}
+    username: ${DB_USER:rebalancer}
+    password: ${DB_PASSWORD:rebalancer}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate # Flyway owns the schema; Hibernate only checks it
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+server:
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
