@@ -2,8 +2,9 @@
 .idea/
 *.iml
 
-# Private planning notes
+# Private notes
 docs/blueprint.md
+docs/ai-usage.md
 
 # Local secrets
 .env

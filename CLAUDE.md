@@ -42,7 +42,6 @@ Claude may write the rest. Joe reads every line before it is merged, so keep cha
 - Merge into `main` only when CI is green. A red build right after a `test:` commit is expected.
 - Use a merge commit or rebase, never squash, so the test-first history survives.
 - Each PR description covers what it does, how to test it, what Claude wrote and what Joe changed, and the related ADR.
-- Each PR adds an entry to `docs/ai-usage.md`.
 
 ## PR plan
 
