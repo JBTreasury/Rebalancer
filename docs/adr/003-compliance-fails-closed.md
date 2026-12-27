@@ -15,7 +15,7 @@ Fail closed. A proposal can be approved only when every active rule has a record
 - The server enforces this. Disabling the Approve button is only a convenience for the user.
 - The response says which rule blocked approval, and whether it failed or could not be checked.
 - There is no override in the first version.
-- The 10% issuer limit has no exemptions. The gold and Treasury funds count toward it like any other holding.
+- The Treasury fund is exempt from the 10% issuer limit. The gold fund and every stock count toward it. The limit is our own rule, but the exemption follows a common pattern: the US definition of a [diversified fund](https://www.law.cornell.edu/uscode/text/15/80a-5) also leaves government securities and shares of other investment companies out of its per-issuer cap.
 
 ## Alternatives considered
 
@@ -26,7 +26,9 @@ Fail closed. A proposal can be approved only when every active rule has a record
 
 - A fault in compliance stops all approvals. A delayed trade is usually cheaper and easier to correct than a prohibited one.
 - Blocking has its own cost: a portfolio stays off target while approval is unavailable.
-- Each model must target less than 10% in the gold fund and in the Treasury fund, with some room for price moves. A model above the limit would produce proposals that can never be approved, so seed data needs a test for this.
+- Each model must target less than 10% in the gold fund and in any one stock, with some room for price moves. A model above the limit would produce proposals that can never be approved, so seed data needs a test for this.
+- No rule caps the Treasury fund, so a model could hold too much of it without being blocked. Its target weight is the only control.
+- The exemption must be an explicit setting on the instrument, not a check on its name or ticker.
 - Tests must cover the error and missing-result cases as well as a plain failure.
 - If compliance becomes a separate service, the same rule applies to timeouts and an open circuit breaker.
 
