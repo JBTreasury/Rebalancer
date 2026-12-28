@@ -57,6 +57,14 @@ class ComplianceServiceTest {
 				new ComplianceOutcome("second", ComplianceOutcome.Status.FAILED, "")))).isFalse();
 	}
 
+	@Test
+	void aPassFromAnotherRuleDoesNotCount() {
+		ComplianceService service = new ComplianceService(List.of(rule("first", RuleCheck.pass(""))));
+
+		assertThat(service.allPassed(List.of(
+				new ComplianceOutcome("something else", ComplianceOutcome.Status.PASSED, "")))).isFalse();
+	}
+
 	private static ComplianceRule rule(String name, RuleCheck result) {
 		return new ComplianceRule() {
 			@Override

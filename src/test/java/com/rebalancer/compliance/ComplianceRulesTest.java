@@ -45,6 +45,14 @@ class ComplianceRulesTest {
 	}
 
 	@Test
+	void namesOnlyTheHoldingsThatCount() {
+		RuleCheck check = issuerLimit.check(portfolio(
+				holding("TSYF", UUID.randomUUID(), true, "620"), holding("AAA", UUID.randomUUID(), false, "200")));
+
+		assertThat(check.detail()).contains("AAA").doesNotContain("TSYF");
+	}
+
+	@Test
 	void blocksTradingARestrictedTicker() {
 		RuleCheck check = restrictedList.check(new ProposedPortfolio(TOTAL, List.of(), List.of("AAA", "BAD")));
 

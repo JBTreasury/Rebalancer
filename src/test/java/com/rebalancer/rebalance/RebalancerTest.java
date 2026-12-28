@@ -129,6 +129,16 @@ class RebalancerTest {
 				});
 	}
 
+	@Test
+	void makesATradeWorthExactlyTheMinimum() {
+		// BBB is worth $475,000 of $1,000,000 against a 48% target: $5,000 short
+		PortfolioSnapshot portfolio = portfolio("20000",
+				line("AAA", "100", "5050", "0.45"),
+				line("BBB", "100", "4750", "0.48"));
+
+		assertThat(rebalancer.propose(portfolio)).extracting(ProposedTrade::ticker).contains("BBB");
+	}
+
 	private static BigDecimal quantityAfter(PortfolioSnapshot.Line line, List<ProposedTrade> trades) {
 		return trades.stream()
 				.filter(trade -> trade.ticker().equals(line.instrument().ticker()))
