@@ -10,6 +10,9 @@ import com.rebalancer.common.Side;
 import com.rebalancer.compliance.ComplianceOutcome;
 import com.rebalancer.compliance.ComplianceService;
 import com.rebalancer.compliance.ProposedPortfolio;
+import com.rebalancer.orders.NewOrder;
+import com.rebalancer.orders.OrderService;
+import com.rebalancer.orders.OrderView;
 import com.rebalancer.portfolio.PortfolioSnapshot;
 import com.rebalancer.portfolio.PortfolioSnapshots;
 import org.springframework.stereotype.Service;
@@ -26,12 +29,15 @@ public class ProposalService {
 
 	private final ProposalRepository proposals;
 
+	private final OrderService orders;
+
 	ProposalService(PortfolioSnapshots snapshots, Rebalancer rebalancer, ComplianceService compliance,
-			ProposalRepository proposals) {
+			ProposalRepository proposals, OrderService orders) {
 		this.snapshots = snapshots;
 		this.rebalancer = rebalancer;
 		this.compliance = compliance;
 		this.proposals = proposals;
+		this.orders = orders;
 	}
 
 	@Transactional
@@ -49,6 +55,30 @@ public class ProposalService {
 			proposals.saveAndFlush(open);
 		});
 		return view(proposals.save(new RebalanceProposal(portfolioId, trades, outcomes)));
+	}
+
+	/** Turns a proposal into orders. The caller makes sure a repeated request does not run this twice. */
+	@Transactional
+	public ApprovalView approve(UUID proposalId) {
+		RebalanceProposal proposal = load(proposalId);
+		proposal.moveTo(ProposalStatus.APPROVED);
+
+		// Prices and the restricted list may have changed since the proposal was made (ADR-003)
+		List<ProposedTrade> trades = List.copyOf(proposal.getTrades());
+		List<ComplianceOutcome> outcomes = compliance
+				.check(afterTrades(snapshots.of(proposal.getPortfolioId()), trades));
+		if (!compliance.allPassed(outcomes)) {
+			throw new ProposalConflictException("Blocked by compliance: " + outcomes.stream()
+					.filter(outcome -> outcome.status() != ComplianceOutcome.Status.PASSED)
+					.map(outcome -> outcome.rule() + " (" + outcome.detail() + ")")
+					.collect(Collectors.joining("; ")));
+		}
+
+		List<OrderView> created = orders.create(trades.stream()
+				.map(trade -> new NewOrder(proposalId + ":" + trade.ticker(), proposal.getPortfolioId(),
+						trade.instrumentId(), trade.ticker(), trade.side(), trade.quantity()))
+				.toList());
+		return new ApprovalView(proposalId, proposal.getStatus(), created);
 	}
 
 	@Transactional
