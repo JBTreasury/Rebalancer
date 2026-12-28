@@ -18,6 +18,11 @@ public class KafkaTopics {
 	/** Key: portfolio id. */
 	public static final String FILLS = "fills";
 
+	/** Messages that could not be processed. Spring adds "-dlt" to the original topic name. */
+	public static final String ORDERS_DLT = "orders-dlt";
+
+	public static final String FILLS_DLT = "fills-dlt";
+
 	private static final int PARTITIONS = 2;
 
 	@Bean
@@ -33,6 +38,16 @@ public class KafkaTopics {
 	@Bean
 	NewTopic fillsTopic() {
 		return topic(FILLS);
+	}
+
+	@Bean
+	NewTopic ordersDeadLetterTopic() {
+		return topic(ORDERS_DLT);
+	}
+
+	@Bean
+	NewTopic fillsDeadLetterTopic() {
+		return topic(FILLS_DLT);
 	}
 
 	private static NewTopic topic(String name) {

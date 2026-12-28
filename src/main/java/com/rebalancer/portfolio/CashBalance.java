@@ -23,6 +23,10 @@ class CashBalance {
 	protected CashBalance() {
 	}
 
+	void add(BigDecimal change) {
+		amount = amount.add(change);
+	}
+
 	BigDecimal getAmount() {
 		return amount;
 	}

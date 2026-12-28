@@ -62,6 +62,11 @@ class Order {
 		this.createdAt = Instant.now().truncatedTo(ChronoUnit.MILLIS);
 	}
 
+	void addFill(BigDecimal fillQuantity) {
+		filledQuantity = filledQuantity.add(fillQuantity);
+		status = filledQuantity.compareTo(quantity) >= 0 ? OrderStatus.FILLED : OrderStatus.PARTIALLY_FILLED;
+	}
+
 	UUID getId() {
 		return id;
 	}
