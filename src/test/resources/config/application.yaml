@@ -6,3 +6,5 @@ spring:
   kafka:
     properties:
       schema.registry.url: mock://rebalancer # in-memory registry
+broker:
+  fill-delay: 0ms
