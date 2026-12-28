@@ -13,6 +13,8 @@ public class MarketSimulation {
 
 	private final InstrumentCatalog catalog;
 
+	private final PriceTickPublisher publisher;
+
 	private final long seed;
 
 	private final MarketClock clock = new MarketClock();
@@ -21,9 +23,10 @@ public class MarketSimulation {
 
 	private int speed = 1;
 
-	MarketSimulation(InstrumentCatalog catalog,
+	MarketSimulation(InstrumentCatalog catalog, PriceTickPublisher publisher,
 			@Value("${market.simulator.seed}") long seed) {
 		this.catalog = catalog;
+		this.publisher = publisher;
 		this.seed = seed;
 	}
 
@@ -31,6 +34,7 @@ public class MarketSimulation {
 	synchronized Map<String, BigDecimal> tick() {
 		clock.advance(speed);
 		Map<String, BigDecimal> prices = simulator().tick(speed);
+		publisher.publish(prices);
 		return prices;
 	}
 
