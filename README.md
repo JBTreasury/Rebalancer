@@ -104,4 +104,4 @@ These come after the first version:
 
 ## How AI is used
 
-Claude writes much of the code. I write or approve the tests, hand-write the first version of key pieces, and review every line. The working rules are in [CLAUDE.md](CLAUDE.md).
+Claude writes the code and tests, working from my plan and design decisions. I review each pull request and decide what is merged. The working rules are in [CLAUDE.md](CLAUDE.md).
