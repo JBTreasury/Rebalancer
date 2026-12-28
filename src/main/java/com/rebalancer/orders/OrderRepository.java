@@ -17,4 +17,6 @@ interface OrderRepository extends JpaRepository<Order, UUID> {
 			""", nativeQuery = true)
 	List<Order> findRecent(Collection<UUID> portfolioIds, int limit);
 
+	int countByPortfolioId(UUID portfolioId);
+
 }

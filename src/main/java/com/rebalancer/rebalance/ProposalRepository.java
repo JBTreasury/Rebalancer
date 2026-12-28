@@ -13,4 +13,7 @@ interface ProposalRepository extends JpaRepository<RebalanceProposal, UUID> {
 
 	List<RebalanceProposal> findByPortfolioIdInAndStatus(Collection<UUID> portfolioIds, ProposalStatus status);
 
+	Optional<RebalanceProposal> findFirstByPortfolioIdAndStatusOrderByCreatedAtDesc(UUID portfolioId,
+			ProposalStatus status);
+
 }

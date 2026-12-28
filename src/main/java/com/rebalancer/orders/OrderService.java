@@ -47,4 +47,8 @@ public class OrderService {
 				.collect(Collectors.groupingBy(OrderView::portfolioId));
 	}
 
+	public int count(UUID portfolioId) {
+		return orders.countByPortfolioId(portfolioId);
+	}
+
 }

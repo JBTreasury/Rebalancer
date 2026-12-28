@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -99,6 +100,13 @@ public class ProposalService {
 	public Map<UUID, ProposalView> open(Collection<UUID> portfolioIds) {
 		return proposals.findByPortfolioIdInAndStatus(portfolioIds, ProposalStatus.PROPOSED).stream()
 				.collect(Collectors.toMap(RebalanceProposal::getPortfolioId, this::view));
+	}
+
+	/** The most recently approved proposal of a portfolio. */
+	@Transactional(readOnly = true)
+	public Optional<UUID> latestApproved(UUID portfolioId) {
+		return proposals.findFirstByPortfolioIdAndStatusOrderByCreatedAtDesc(portfolioId, ProposalStatus.APPROVED)
+				.map(RebalanceProposal::getId);
 	}
 
 	private RebalanceProposal load(UUID proposalId) {

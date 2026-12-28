@@ -2,7 +2,6 @@ package com.rebalancer.rebalance;
 
 import java.util.UUID;
 
-import com.rebalancer.idempotency.IdempotentRequests;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
@@ -20,11 +19,11 @@ class ProposalController {
 
 	private final ProposalService proposals;
 
-	private final IdempotentRequests idempotentRequests;
+	private final ProposalApprovals approvals;
 
-	ProposalController(ProposalService proposals, IdempotentRequests idempotentRequests) {
+	ProposalController(ProposalService proposals, ProposalApprovals approvals) {
 		this.proposals = proposals;
-		this.idempotentRequests = idempotentRequests;
+		this.approvals = approvals;
 	}
 
 	// Safe to repeat without an idempotency key: a new proposal replaces the open one and trades nothing
@@ -37,9 +36,7 @@ class ProposalController {
 	@PostMapping("/rebalance-proposals/{proposalId}/approve")
 	ApprovalView approve(@PathVariable UUID proposalId, @RequestHeader("Idempotency-Key") String key,
 			@Valid @RequestBody ApproveRequest request) {
-		// The proposal id is part of the request, so reusing a key for another proposal is refused too
-		return idempotentRequests.once(key, new ApproveFingerprint(proposalId, request), ApprovalView.class,
-				() -> proposals.approve(proposalId));
+		return approvals.approve(key, proposalId, request.comment());
 	}
 
 	@PostMapping("/rebalance-proposals/{proposalId}/reject")
@@ -48,9 +45,6 @@ class ProposalController {
 	}
 
 	record ApproveRequest(@Size(max = 500) String comment) {
-	}
-
-	private record ApproveFingerprint(UUID proposalId, ApproveRequest request) {
 	}
 
 }
