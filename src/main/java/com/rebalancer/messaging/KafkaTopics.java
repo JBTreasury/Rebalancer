@@ -15,6 +15,9 @@ public class KafkaTopics {
 	/** Key: portfolio id. */
 	public static final String ORDERS = "orders";
 
+	/** Key: portfolio id. */
+	public static final String FILLS = "fills";
+
 	private static final int PARTITIONS = 2;
 
 	@Bean
@@ -25,6 +28,11 @@ public class KafkaTopics {
 	@Bean
 	NewTopic ordersTopic() {
 		return topic(ORDERS);
+	}
+
+	@Bean
+	NewTopic fillsTopic() {
+		return topic(FILLS);
 	}
 
 	private static NewTopic topic(String name) {
