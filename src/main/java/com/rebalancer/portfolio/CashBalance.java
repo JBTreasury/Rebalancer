@@ -27,6 +27,10 @@ class CashBalance {
 		amount = amount.add(change);
 	}
 
+	UUID getPortfolioId() {
+		return portfolioId;
+	}
+
 	BigDecimal getAmount() {
 		return amount;
 	}

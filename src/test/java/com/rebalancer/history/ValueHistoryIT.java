@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import com.rebalancer.TestPortfolios;
 import com.rebalancer.TestcontainersConfiguration;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,12 +26,16 @@ class ValueHistoryIT {
 	@Autowired
 	private JdbcTemplate jdbc;
 
+	@Autowired
+	private EntityManager entityManager;
+
 	@Test
 	void recordsWhatEachPortfolioIsWorthOldestFirst() {
 		TestPortfolios portfolios = new TestPortfolios(jdbc);
 		UUID portfolioId = portfolios.create("1000");
 		history.record();
 		jdbc.update("update cash_balance set amount = 2000 where portfolio_id = ?", portfolioId);
+		entityManager.clear(); // this test is one transaction, so JPA would reuse the old amount
 		history.record();
 
 		assertThat(history.recent(List.of(portfolioId)).get(portfolioId))

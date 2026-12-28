@@ -31,6 +31,10 @@ class ModelWeight {
 		this.targetWeight = targetWeight;
 	}
 
+	UUID getModelId() {
+		return modelId;
+	}
+
 	UUID getInstrumentId() {
 		return instrumentId;
 	}

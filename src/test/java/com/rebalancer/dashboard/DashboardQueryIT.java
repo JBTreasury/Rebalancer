@@ -58,6 +58,7 @@ class DashboardQueryIT {
 	@Test
 	void morePortfoliosDoNotMeanMoreDatabaseQueries() {
 		portfolioWithProposal();
+		queriesUsed(); // the first call also loads the market once, so it does not count
 		long before = queriesUsed();
 
 		portfolioWithProposal();

@@ -41,22 +41,49 @@ public class PortfolioSnapshots {
 	public PortfolioSnapshot of(UUID portfolioId) {
 		Portfolio portfolio = portfolios.findById(portfolioId)
 				.orElseThrow(() -> new PortfolioNotFoundException(portfolioId));
-		BigDecimal cash = cashBalances.findById(portfolioId).map(CashBalance::getAmount).orElse(BigDecimal.ZERO);
-		Map<UUID, BigDecimal> quantities = positions.findByPortfolioId(portfolioId).stream()
+		return of(List.of(portfolio)).getFirst();
+	}
+
+	/** Loads any number of portfolios with four queries in total, instead of four for each (N+1). */
+	List<PortfolioSnapshot> of(List<Portfolio> wanted) {
+		List<UUID> portfolioIds = wanted.stream().map(Portfolio::getId).toList();
+		List<UUID> modelIds = wanted.stream().map(Portfolio::getModelId).distinct().toList();
+		Map<UUID, BigDecimal> cash = cashBalances.findAllById(portfolioIds).stream()
+				.collect(Collectors.toMap(CashBalance::getPortfolioId, CashBalance::getAmount));
+		Map<UUID, List<Position>> positionsByPortfolio = positions.findByPortfolioIdIn(portfolioIds).stream()
+				.collect(Collectors.groupingBy(Position::getPortfolioId));
+		Map<UUID, List<ModelWeight>> weightsByModel = modelWeights.findByModelIdIn(modelIds).stream()
+				.collect(Collectors.groupingBy(ModelWeight::getModelId));
+
+		Set<UUID> instrumentIds = new HashSet<>();
+		positionsByPortfolio.values().forEach(list -> list.forEach(p -> instrumentIds.add(p.getInstrumentId())));
+		weightsByModel.values().forEach(list -> list.forEach(w -> instrumentIds.add(w.getInstrumentId())));
+		Map<UUID, PricedInstrument> instruments = catalog.findPriced(instrumentIds);
+
+		return wanted.stream()
+				.map(portfolio -> new PortfolioSnapshot(portfolio.getId(),
+						cash.getOrDefault(portfolio.getId(), BigDecimal.ZERO),
+						lines(positionsByPortfolio.getOrDefault(portfolio.getId(), List.of()),
+								weightsByModel.getOrDefault(portfolio.getModelId(), List.of()), instruments)))
+				.toList();
+	}
+
+	private static List<PortfolioSnapshot.Line> lines(List<Position> held, List<ModelWeight> weights,
+			Map<UUID, PricedInstrument> instruments) {
+		Map<UUID, BigDecimal> quantities = held.stream()
 				.collect(Collectors.toMap(Position::getInstrumentId, Position::getQuantity));
-		Map<UUID, BigDecimal> targets = modelWeights.findByModelId(portfolio.getModelId()).stream()
+		Map<UUID, BigDecimal> targets = weights.stream()
 				.collect(Collectors.toMap(ModelWeight::getInstrumentId, ModelWeight::getTargetWeight));
 
-		// Collect every id first and load them together, instead of one query per holding (N+1)
 		Set<UUID> ids = new HashSet<>(quantities.keySet());
 		ids.addAll(targets.keySet());
-		List<PortfolioSnapshot.Line> lines = catalog.findPriced(ids).values().stream()
+		return ids.stream()
+				.map(instruments::get)
 				.sorted(Comparator.comparing(PricedInstrument::ticker))
 				.map(instrument -> new PortfolioSnapshot.Line(instrument,
 						quantities.getOrDefault(instrument.id(), BigDecimal.ZERO),
 						targets.getOrDefault(instrument.id(), BigDecimal.ZERO)))
 				.toList();
-		return new PortfolioSnapshot(portfolioId, cash, lines);
 	}
 
 }

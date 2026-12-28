@@ -1,7 +1,11 @@
 package com.rebalancer.orders;
 
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 import com.rebalancer.common.Side;
 import org.springframework.stereotype.Service;
@@ -10,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class OrderService {
+
+	private static final int RECENT_LIMIT = 50;
 
 	private final OrderRepository orders;
 
@@ -31,6 +37,14 @@ public class OrderService {
 				.toList());
 		created.forEach(outbox::add);
 		return created.stream().map(Order::toView).toList();
+	}
+
+	/** The latest orders of each portfolio, newest first. */
+	@Transactional(readOnly = true)
+	public Map<UUID, List<OrderView>> recent(Collection<UUID> portfolioIds) {
+		return orders.findRecent(portfolioIds, RECENT_LIMIT).stream()
+				.map(Order::toView)
+				.collect(Collectors.groupingBy(OrderView::portfolioId));
 	}
 
 }
