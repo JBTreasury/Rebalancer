@@ -161,9 +161,14 @@
 					<!-- Pure logic only: PIT reruns tests many times, so database tests would be too slow -->
 					<targetClasses>
 						<param>com.rebalancer.portfolio.DriftCalculator</param>
+						<param>com.rebalancer.rebalance.Rebalancer</param>
+						<param>com.rebalancer.compliance.*Rule</param>
+						<param>com.rebalancer.compliance.ComplianceService</param>
 					</targetClasses>
 					<targetTests>
 						<param>com.rebalancer.portfolio.DriftCalculatorTest</param>
+						<param>com.rebalancer.rebalance.RebalancerTest</param>
+						<param>com.rebalancer.compliance.*Test</param>
 					</targetTests>
 				</configuration>
 				<dependencies>
