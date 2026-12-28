@@ -13,8 +13,11 @@ public class OrderService {
 
 	private final OrderRepository orders;
 
-	OrderService(OrderRepository orders) {
+	private final OrderOutbox outbox;
+
+	OrderService(OrderRepository orders, OrderOutbox outbox) {
 		this.orders = orders;
+		this.outbox = outbox;
 	}
 
 	// MANDATORY: must join the caller's transaction, so the approval and its orders are saved together
@@ -26,6 +29,7 @@ public class OrderService {
 						.thenComparing(NewOrder::ticker))
 				.map(Order::new)
 				.toList());
+		created.forEach(outbox::add);
 		return created.stream().map(Order::toView).toList();
 	}
 

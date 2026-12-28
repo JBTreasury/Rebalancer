@@ -6,16 +6,23 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.rebalancer.messaging.AvroTrustedClasses;
 import com.rebalancer.orders.v1.OrderEvent;
 import com.rebalancer.orders.v1.OrderSide;
 import org.apache.avro.Schema;
 import org.apache.avro.SchemaCompatibility;
 import org.apache.avro.SchemaCompatibility.SchemaCompatibilityType;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class OrderEventSchemaTest {
 
 	private static final Schema V1 = OrderEvent.getClassSchema();
+
+	@BeforeAll
+	static void trustOwnClasses() {
+		AvroTrustedClasses.register();
+	}
 
 	@Test
 	void survivesARoundTripThroughBytes() throws Exception {

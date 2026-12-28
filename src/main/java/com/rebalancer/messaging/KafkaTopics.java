@@ -12,11 +12,19 @@ public class KafkaTopics {
 	/** Key: ticker. */
 	public static final String PRICE_TICKS = "price-ticks";
 
+	/** Key: portfolio id. */
+	public static final String ORDERS = "orders";
+
 	private static final int PARTITIONS = 2;
 
 	@Bean
 	NewTopic priceTicksTopic() {
 		return topic(PRICE_TICKS);
+	}
+
+	@Bean
+	NewTopic ordersTopic() {
+		return topic(ORDERS);
 	}
 
 	private static NewTopic topic(String name) {

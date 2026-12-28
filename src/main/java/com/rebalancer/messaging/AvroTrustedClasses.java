@@ -8,11 +8,16 @@ import org.springframework.context.annotation.Configuration;
  * message cannot create arbitrary objects. This trusts our own generated event classes and nothing else.
  */
 @Configuration
-class AvroTrustedClasses {
+public class AvroTrustedClasses {
 
 	private static final String OWN_PACKAGES = "com.rebalancer.";
 
 	static {
+		register();
+	}
+
+	/** Runs by itself in the app. Plain unit tests, which start no Spring, call it directly. */
+	public static void register() {
 		ClassSecurityValidator.setGlobal(ClassSecurityValidator.composite(
 				ClassSecurityValidator.DEFAULT,
 				type -> type.getName().startsWith(OWN_PACKAGES)));
