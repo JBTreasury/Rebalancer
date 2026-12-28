@@ -1,0 +1,8 @@
+# Added on top of the main application.yaml during tests
+market:
+  simulator:
+    enabled: false # tests move the market themselves
+spring:
+  kafka:
+    properties:
+      schema.registry.url: mock://rebalancer # in-memory registry
