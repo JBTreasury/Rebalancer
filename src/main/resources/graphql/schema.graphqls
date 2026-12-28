@@ -3,6 +3,8 @@ type Query {
     portfolios: [Portfolio!]!
     portfolio(id: ID!): Portfolio
     market: Market!
+    "Up to 100 cases, unresolved ones first"
+    reviewCases: [ReviewCase!]!
 }
 
 type Portfolio {
@@ -90,3 +92,25 @@ type Market {
     seed: Int!
     recessionActive: Boolean!
 }
+
+type ReviewCase {
+    id: ID!
+    type: ReviewType!
+    severity: Severity!
+    "The idempotency key, execution id or IP address. Real addresses are partly hidden"
+    subject: String!
+    detail: String!
+    likelyCause: String!
+    status: ReviewStatus!
+    "How many times it happened"
+    count: Int!
+    firstSeen: String!
+    lastSeen: String!
+    canUnblock: Boolean!
+}
+
+enum ReviewType { DUPLICATE_REQUEST DUPLICATE_FILL KEY_REUSED IP_BLOCKED }
+
+enum Severity { LOW HIGH }
+
+enum ReviewStatus { OPEN ACKNOWLEDGED RESOLVED }
