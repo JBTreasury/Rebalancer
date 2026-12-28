@@ -29,6 +29,11 @@ spring:
       specific.avro.reader: true
       spring.deserializer.value.delegate.class: io.confluent.kafka.serializers.KafkaAvroDeserializer
 
+  task:
+    scheduling:
+      # The default is one thread, where one slow job would delay the market and all the others
+      pool.size: 4
+
 server:
   shutdown: graceful
 
@@ -45,3 +50,11 @@ market:
 
 broker:
   fill-delay: 150ms
+
+rate-limit:
+  # The dashboard sends about 10 requests in 10 seconds
+  requests: 100
+  window: 10s
+  refusals-before-block: 50
+  block-duration: 15m
+  trusted-proxies: ${TRUSTED_PROXIES:0}
