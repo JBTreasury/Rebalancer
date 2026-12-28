@@ -37,7 +37,10 @@ class PortfolioRepositoryIT {
 	@Test
 	void everyModelLeavesTwoPercentForCash() {
 		List<BigDecimal> totals = jdbc.queryForList(
-				"select sum(target_weight) from model_weight group by model_id", BigDecimal.class);
+				"""
+				select sum(w.target_weight) from model_weight w join model m on m.id = w.model_id
+				where m.name in ('Growth', 'Balanced', 'Defensive') group by m.id
+				""", BigDecimal.class);
 
 		assertThat(totals).hasSize(3).allSatisfy(total -> assertThat(total).isEqualByComparingTo("0.98"));
 	}
@@ -47,19 +50,28 @@ class PortfolioRepositoryIT {
 		// Such a model could never get a proposal approved (ADR-003)
 		assertThat(jdbc.queryForList("""
 				select i.ticker from model_weight w join instrument i on i.id = w.instrument_id
-				where w.target_weight >= 0.10 and not i.issuer_limit_exempt
+				join model m on m.id = w.model_id
+				where m.name in ('Growth', 'Balanced', 'Defensive')
+				and w.target_weight >= 0.10 and not i.issuer_limit_exempt
 				""", String.class)).isEmpty();
 	}
 
 	@Test
 	void allowsOnlyOnePositionPerPortfolioAndInstrument() {
-		Portfolio portfolio = portfolios.findAll().getFirst();
+		Portfolio portfolio = demoPortfolio();
 		Position existing = positions.findByPortfolioId(portfolio.getId()).getFirst();
 		Position duplicate = new Position(portfolio.getId(), existing.getInstrumentId(), BigDecimal.TEN, BigDecimal.ONE);
 
 		assertThatThrownBy(() -> positions.saveAndFlush(duplicate))
 				.isInstanceOf(DataIntegrityViolationException.class)
 				.hasMessageContaining("uq_position_portfolio_instrument");
+	}
+
+	// Other tests leave their own portfolios behind, so look for a seeded one by name
+	private Portfolio demoPortfolio() {
+		return portfolios.findAll().stream()
+				.filter(portfolio -> portfolio.getName().equals("Growth"))
+				.findFirst().orElseThrow();
 	}
 
 }
