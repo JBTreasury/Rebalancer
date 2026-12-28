@@ -21,3 +21,8 @@ management:
     web:
       exposure:
         include: health
+
+market:
+  simulator:
+    enabled: true
+    seed: 42 # the same seed always gives the same prices

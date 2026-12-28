@@ -1,7 +1,9 @@
 package com.rebalancer.instrument;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 
@@ -22,6 +24,12 @@ class Instrument {
 	private int lotSize;
 
 	private boolean issuerLimitExempt;
+
+	@Column(precision = 6, scale = 4)
+	private BigDecimal volatility;
+
+	@Column(precision = 6, scale = 4)
+	private BigDecimal expectedGrowth;
 
 	protected Instrument() {
 		// JPA creates entities through a no-argument constructor

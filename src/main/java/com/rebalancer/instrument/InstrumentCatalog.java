@@ -1,6 +1,7 @@
 package com.rebalancer.instrument;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -23,6 +24,11 @@ public class InstrumentCatalog {
 	public Map<UUID, PricedInstrument> findPriced(Collection<UUID> ids) {
 		return instruments.findPriced(ids).stream()
 				.collect(Collectors.toMap(PricedInstrument::id, Function.identity()));
+	}
+
+	@Transactional(readOnly = true)
+	public List<PricedInstrument> findAllPriced() {
+		return instruments.findAllPriced();
 	}
 
 }
