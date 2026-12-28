@@ -19,6 +19,17 @@ import java.util.Random;
  */
 class PriceSimulator {
 
+	/** At one tick a second, a recession lasts two minutes. */
+	static final int RECESSION_TICKS = 120;
+
+	private static final double RECESSION_STOCK_CHANGE = 0.725;
+
+	private static final double RECESSION_GOLD_CHANGE = 1.08;
+
+	private static final double RECESSION_TREASURY_CHANGE = 1.05;
+
+	private static final double TECH_SELL_OFF_CHANGE = 0.92;
+
 	private static final double MINUTES_PER_YEAR = 252.0 * MarketClock.MINUTES_PER_DAY;
 
 	// The three shares of a stock's variance add up to 1, so its volatility stays as configured
@@ -36,6 +47,8 @@ class PriceSimulator {
 	private final Map<String, SimulatedInstrument> instruments = new LinkedHashMap<>();
 
 	private final Map<String, Double> prices = new LinkedHashMap<>();
+
+	private int recessionTicksLeft;
 
 	PriceSimulator(long seed, Collection<SimulatedInstrument> instruments) {
 		this.random = new Random(seed);
@@ -62,13 +75,16 @@ class PriceSimulator {
 					? MARKET_SHARE * marketMove + SECTOR_SHARE * sectorMove + OWN_SHARE * ownMove
 					: ownMove;
 
-			double volatility = instrument.volatility();
+			double volatility = instrument.volatility() * volatilityMultiplier();
 			// Geometric Brownian motion, the standard simple model for prices
 			double change = (instrument.expectedGrowth() - volatility * volatility / 2) * years
-					+ volatility * Math.sqrt(years) * move;
+					+ volatility * Math.sqrt(years) * move + eventChange(instrument);
 			// Multiplying by exp() can never make a price negative
 			prices.computeIfPresent(instrument.ticker(),
 					(ticker, price) -> Math.max(MINIMUM_PRICE, price * Math.exp(change)));
+		}
+		if (recessionTicksLeft > 0) {
+			recessionTicksLeft--;
 		}
 
 		Map<String, BigDecimal> rounded = new LinkedHashMap<>();
@@ -78,6 +94,34 @@ class PriceSimulator {
 
 	BigDecimal price(String ticker) {
 		return BigDecimal.valueOf(prices.get(ticker)).setScale(4, RoundingMode.HALF_UP);
+	}
+
+	void techSellOff() {
+		instruments.values().stream()
+				.filter(instrument -> instrument.sector().equals("Technology"))
+				.forEach(instrument -> prices.computeIfPresent(instrument.ticker(),
+						(ticker, price) -> price * TECH_SELL_OFF_CHANGE));
+	}
+
+	void startRecession() {
+		recessionTicksLeft = RECESSION_TICKS;
+	}
+
+	boolean recessionActive() {
+		return recessionTicksLeft > 0;
+	}
+
+	private double volatilityMultiplier() {
+		return recessionActive() ? 2 : 1;
+	}
+
+	private double eventChange(SimulatedInstrument instrument) {
+		if (!recessionActive()) {
+			return 0;
+		}
+		double totalChange = instrument.isGold() ? RECESSION_GOLD_CHANGE
+				: instrument.isTreasury() ? RECESSION_TREASURY_CHANGE : RECESSION_STOCK_CHANGE;
+		return Math.log(totalChange) / RECESSION_TICKS;
 	}
 
 }

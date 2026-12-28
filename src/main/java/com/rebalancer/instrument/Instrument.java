@@ -35,6 +35,17 @@ class Instrument {
 		// JPA creates entities through a no-argument constructor
 	}
 
+	Instrument(NewInstrument source) {
+		this.id = UUID.randomUUID();
+		this.ticker = source.ticker();
+		this.name = source.name();
+		this.issuerId = UUID.randomUUID();
+		this.sector = source.sector();
+		this.lotSize = source.lotSize();
+		this.volatility = source.volatility();
+		this.expectedGrowth = source.expectedGrowth();
+	}
+
 	UUID getId() {
 		return id;
 	}

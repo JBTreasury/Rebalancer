@@ -25,12 +25,22 @@ class ModelWeight {
 	protected ModelWeight() {
 	}
 
+	ModelWeight(UUID modelId, UUID instrumentId, BigDecimal targetWeight) {
+		this.modelId = modelId;
+		this.instrumentId = instrumentId;
+		this.targetWeight = targetWeight;
+	}
+
 	UUID getInstrumentId() {
 		return instrumentId;
 	}
 
 	BigDecimal getTargetWeight() {
 		return targetWeight;
+	}
+
+	void setTargetWeight(BigDecimal targetWeight) {
+		this.targetWeight = targetWeight;
 	}
 
 	/** The table's two-column primary key. */

@@ -28,4 +28,6 @@ interface InstrumentRepository extends JpaRepository<Instrument, UUID> {
 			""")
 	List<PricedInstrument> findAllPriced();
 
+	boolean existsByTicker(String ticker);
+
 }

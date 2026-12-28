@@ -51,6 +51,22 @@ public class MarketSimulation {
 		this.speed = tradingMinutesPerSecond;
 	}
 
+	synchronized void techSellOff() {
+		simulator().techSellOff();
+	}
+
+	synchronized void startRecession() {
+		simulator().startRecession();
+	}
+
+	public synchronized boolean recessionActive() {
+		return simulator().recessionActive();
+	}
+
+	synchronized void list(SimulatedInstrument instrument) {
+		simulator().list(instrument);
+	}
+
 	// Built on first use, once the database is ready. Continues from the last stored prices.
 	private PriceSimulator simulator() {
 		if (simulator == null) {
