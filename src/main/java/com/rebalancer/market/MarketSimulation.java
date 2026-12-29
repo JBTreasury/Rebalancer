@@ -13,6 +13,9 @@ import org.springframework.stereotype.Service;
 @Service
 public class MarketSimulation {
 
+	/** A trading day in 39 seconds. At 1, visitors would wait minutes to see prices move. */
+	private static final int STARTING_SPEED = 10;
+
 	private final InstrumentCatalog catalog;
 
 	private final PriceTickPublisher publisher;
@@ -23,7 +26,7 @@ public class MarketSimulation {
 
 	private PriceSimulator simulator;
 
-	private int speed = 1;
+	private int speed = STARTING_SPEED;
 
 	MarketSimulation(InstrumentCatalog catalog, PriceTickPublisher publisher,
 			@Value("${market.simulator.seed}") long seed) {
@@ -84,7 +87,7 @@ public class MarketSimulation {
 	/** Back to the first morning, with the same seed and so the same random moves. */
 	synchronized void restart(List<PricedInstrument> instruments) {
 		clock = new MarketClock();
-		speed = 1;
+		speed = STARTING_SPEED;
 		simulator = startFrom(instruments);
 	}
 
