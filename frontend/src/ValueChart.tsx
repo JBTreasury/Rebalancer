@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import type { Portfolio } from "./api";
-import { millions, money, seriesColor } from "./format";
+import { money, seriesColor, signedPercent } from "./format";
 
 const HEIGHT = 260;
 const LEFT = 66;
@@ -8,7 +8,10 @@ const RIGHT = 84;
 const TOP = 10;
 const BOTTOM = 26;
 
-/** Each portfolio's value over time, drawn by hand in SVG so no chart library is needed. */
+/**
+ * How much each portfolio has gained or lost since the left edge of the chart. In dollars, portfolios of
+ * different sizes would share one tall scale and every line would look flat. Drawn by hand in SVG.
+ */
 export function ValueChart({ portfolios }: { portfolios: Portfolio[] }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(800);
@@ -21,15 +24,18 @@ export function ValueChart({ portfolios }: { portfolios: Portfolio[] }) {
   }, []);
 
   const points = Math.min(...portfolios.map((p) => p.valueHistory.length));
-  const series = portfolios.map((p) => ({ name: p.name, history: p.valueHistory.slice(-points) }));
+  const series = portfolios.map((p) => {
+    const history = p.valueHistory.slice(-points);
+    return { name: p.name, history, changes: history.map((point) => point.value / history[0].value - 1) };
+  });
   const ready = Number.isFinite(points) && points >= 2;
   const times = ready ? series[0].history.map((point) => `Day ${point.day}, ${point.time}`) : [];
 
-  const scale = ready ? niceScale(series.flatMap((s) => s.history.map((point) => point.value))) : null;
+  const scale = ready ? niceScale(series.flatMap((s) => s.changes)) : null;
   const plotWidth = Math.max(1, width - LEFT - RIGHT);
   const x = (index: number) => LEFT + (plotWidth * index) / (points - 1);
-  const y = (value: number) =>
-    TOP + ((HEIGHT - TOP - BOTTOM) * (scale!.high - value)) / (scale!.high - scale!.low);
+  const y = (change: number) =>
+    TOP + ((HEIGHT - TOP - BOTTOM) * (scale!.high - change)) / (scale!.high - scale!.low);
   const selected = hover === null || !ready ? null : Math.min(hover, points - 1);
 
   function onPointerMove(event: PointerEvent<SVGSVGElement>) {
@@ -48,7 +54,9 @@ export function ValueChart({ portfolios }: { portfolios: Portfolio[] }) {
 
   return (
     <section className="panel">
-      <h2>Portfolio value</h2>
+      <h2>
+        Change in value {ready && <span className="muted">since {times[0]}</span>}
+      </h2>
       <div className="legend">
         {portfolios.map((p) => (
           <span key={p.id}>
@@ -66,7 +74,7 @@ export function ValueChart({ portfolios }: { portfolios: Portfolio[] }) {
               viewBox={`0 0 ${width} ${HEIGHT}`}
               tabIndex={0}
               role="img"
-              aria-label="Portfolio values over time. Use the left and right arrow keys to read them."
+              aria-label="Percent change of each portfolio over time. Use the left and right arrow keys to read them."
               onPointerMove={onPointerMove}
               onPointerLeave={() => setHover(null)}
               onBlur={() => setHover(null)}
@@ -74,9 +82,9 @@ export function ValueChart({ portfolios }: { portfolios: Portfolio[] }) {
             >
               {scale.ticks.map((tick) => (
                 <g key={tick}>
-                  <line x1={LEFT} x2={width - RIGHT} y1={y(tick)} y2={y(tick)} stroke="var(--grid)" />
+                  <line x1={LEFT} x2={width - RIGHT} y1={y(tick)} y2={y(tick)} stroke={tick === 0 ? "var(--axis)" : "var(--grid)"} />
                   <text x={LEFT - 8} y={y(tick) + 4} textAnchor="end">
-                    {millions(tick, scale.digits)}
+                    {signedPercent(tick, scale.digits)}
                   </text>
                 </g>
               ))}
@@ -88,8 +96,8 @@ export function ValueChart({ portfolios }: { portfolios: Portfolio[] }) {
               {series.map((s) => (
                 <path
                   key={s.name}
-                  d={s.history
-                    .map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.value).toFixed(1)}`)
+                  d={s.changes
+                    .map((change, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(change).toFixed(1)}`)
                     .join("")}
                   fill="none"
                   stroke={seriesColor(s.name)}
@@ -97,7 +105,7 @@ export function ValueChart({ portfolios }: { portfolios: Portfolio[] }) {
                   strokeLinejoin="round"
                 />
               ))}
-              {endLabels(series.map((s) => ({ name: s.name, y: y(s.history[points - 1].value) }))).map((end) => (
+              {endLabels(series.map((s) => ({ name: s.name, y: y(s.changes[points - 1]) }))).map((end) => (
                 <g key={end.name}>
                   <circle
                     cx={x(points - 1)}
@@ -125,8 +133,10 @@ export function ValueChart({ portfolios }: { portfolios: Portfolio[] }) {
                 {series.map((s) => (
                   <div key={s.name}>
                     <Key name={s.name} />
-                    <b>{money(s.history[selected].value)}</b>
-                    <span className="muted">{s.name}</span>
+                    <b>{signedPercent(s.changes[selected], 2)}</b>
+                    <span className="muted">
+                      {s.name}, {money(s.history[selected].value)}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -159,7 +169,7 @@ export function ValueChart({ portfolios }: { portfolios: Portfolio[] }) {
                       <td>{time}</td>
                       {series.map((s) => (
                         <td key={s.name} className="num">
-                          {money(s.history[index].value)}
+                          {signedPercent(s.changes[index], 2)} ({money(s.history[index].value)})
                         </td>
                       ))}
                     </tr>
@@ -181,7 +191,7 @@ export function Key({ name }: { name: string }) {
 function niceScale(values: number[]) {
   const smallest = Math.min(...values);
   const largest = Math.max(...values);
-  const rough = Math.max(largest - smallest, 20_000) / 3;
+  const rough = Math.max(largest - smallest, 0.002) / 3;
   const power = 10 ** Math.floor(Math.log10(rough));
   const step = [1, 2, 5, 10].map((n) => n * power).find((n) => n >= rough)!;
   const low = Math.floor(smallest / step) * step;
@@ -189,11 +199,11 @@ function niceScale(values: number[]) {
   if (high === low) {
     high += step;
   }
-  const ticks = [];
-  for (let tick = low; tick <= high + step / 2; tick += step) {
-    ticks.push(tick);
-  }
-  return { low, high, ticks, digits: Math.max(2, Math.ceil(-Math.log10(step / 1e6))) };
+  // Counted in whole steps, because adding small decimals again and again drifts away from exact zero
+  const first = Math.round(low / step);
+  const last = Math.round(high / step);
+  const ticks = Array.from({ length: last - first + 1 }, (_, i) => (first + i) * step);
+  return { low, high, ticks, digits: Math.max(1, Math.ceil(-Math.log10(step * 100))) };
 }
 
 function timeLabels(points: number, width: number) {
