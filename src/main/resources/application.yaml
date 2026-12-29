@@ -36,6 +36,10 @@ spring:
 
 server:
   shutdown: graceful
+  compression:
+    # The dashboard polls every second, and its JSON shrinks to about a tenth
+    enabled: true
+    mime-types: text/html,text/css,text/javascript,application/javascript,application/json,application/graphql-response+json
 
 management:
   endpoints:

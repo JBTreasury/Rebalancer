@@ -11,3 +11,7 @@ docs/ai-usage.md
 
 # Build output
 target/
+
+# Dashboard build
+frontend/node/
+frontend/node_modules/
