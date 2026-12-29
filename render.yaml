@@ -1,0 +1,47 @@
+# Render reads this file to create the web service and its database.
+# "sync: false" means Render asks for the value once and it never appears in the repo.
+services:
+  - type: web
+    name: rebalancer
+    runtime: docker
+    plan: starter
+    region: ohio
+    healthCheckPath: /actuator/health
+    autoDeployTrigger: checksPass # deploys main only after CI passes
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: hosted
+      - key: DB_HOST
+        fromDatabase: { name: rebalancer-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: rebalancer-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: rebalancer-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: rebalancer-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: rebalancer-db, property: password }
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: KAFKA_USER
+        sync: false
+      - key: KAFKA_PASSWORD
+        sync: false
+      - key: KAFKA_CA_CERT
+        sync: false
+      - key: SCHEMA_REGISTRY_URL
+        sync: false
+      - key: DEMO_ADMIN_KEY
+        generateValue: true
+      # Confirm on the running service before changing this (ADR-004). With 0, all visitors share one limit.
+      - key: TRUSTED_PROXIES
+        value: "0"
+
+databases:
+  - name: rebalancer-db
+    plan: basic-256mb
+    region: ohio
+    databaseName: rebalancer
+    user: rebalancer
+    postgresMajorVersion: "18"
+    ipAllowList: [] # only services on Render can connect

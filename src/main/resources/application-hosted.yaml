@@ -1,0 +1,21 @@
+# For the public demo: Postgres on Render, Kafka and the schema registry on Aiven.
+# Every secret comes from an environment variable. See render.yaml.
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
+    hikari.maximum-pool-size: 8 # the smallest database plan allows few connections
+  kafka:
+    properties:
+      security.protocol: SASL_SSL
+      sasl.mechanism: SCRAM-SHA-256
+      sasl.jaas.config: >-
+        org.apache.kafka.common.security.scram.ScramLoginModule required
+        username="${KAFKA_USER}" password="${KAFKA_PASSWORD}";
+      # Aiven signs its brokers with a certificate of its own, which Java does not know
+      ssl.truststore.type: PEM
+      ssl.truststore.certificates: ${KAFKA_CA_CERT}
+      basic.auth.credentials.source: USER_INFO
+      basic.auth.user.info: ${KAFKA_USER}:${KAFKA_PASSWORD}
+
+server:
+  port: ${PORT:8080}
