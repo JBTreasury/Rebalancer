@@ -35,6 +35,12 @@ public class InstrumentCatalog {
 	}
 
 	@Transactional(readOnly = true)
+	public PricedInstrument findByTicker(String ticker) {
+		return instruments.findPricedByTicker(ticker)
+				.orElseThrow(() -> new IllegalArgumentException("Unknown ticker " + ticker));
+	}
+
+	@Transactional(readOnly = true)
 	public boolean exists(String ticker) {
 		return instruments.existsByTicker(ticker);
 	}

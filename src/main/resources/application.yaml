@@ -39,3 +39,6 @@ market:
   simulator:
     enabled: true
     seed: 42 # the same seed always gives the same prices
+
+broker:
+  fill-delay: 150ms
