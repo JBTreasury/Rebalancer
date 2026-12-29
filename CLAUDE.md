@@ -14,26 +14,20 @@ Many online examples target Spring Boot 3. Check the Spring Boot 4 docs before r
 
 ## Test first
 
-1. Write a failing test. Joe writes or approves every test before any code is written to pass it.
+1. Write a failing test that describes the behaviour.
 2. Run it, confirm it fails for the expected reason, and commit it alone as `test:`.
 3. Write the least code that passes, run the tests, and commit as `feat:`.
 4. Tidy up in a separate `refactor:` commit if needed.
 
 Never put a new test and the code that makes it pass in the same commit. Never weaken or delete a test to get a green build.
 
-## Joe hand-writes these
+## Who does what
 
-Do not write the first version of these, even when a task depends on one. Stop and say it is needed. Explaining concepts, answering questions and reviewing Joe's version are all welcome.
+Claude writes the code and the tests. Joe reads every PR, asks questions and decides what is merged.
 
-| Piece | PR |
-| --- | --- |
-| First Flyway migration | 2, `feature/drift` |
-| Drift controller | 2, `feature/drift` |
-| `OrderEvent.avsc`, the first Avro schema | 5, `feature/orders-idempotency` |
-| Fill consumer: `exec_id` dedupe, retry, then DLT | 6, `feature/fills` |
-| GraphQL schema file | 7, `feature/graphql` |
-
-Claude may write the rest. Joe reads every line before it is merged, so keep changes small and explain anything non-obvious.
+- Keep each PR small enough to read in one sitting, with one idea per commit.
+- Explain anything non-obvious in the PR description, comparing to C# and .NET where it helps.
+- Comments in the code explain why, not what.
 
 ## Git
 
@@ -41,7 +35,7 @@ Claude may write the rest. Joe reads every line before it is merged, so keep cha
 - [Conventional Commits](https://www.conventionalcommits.org/): `docs:`, `test:`, `feat:`, `refactor:`, `ci:`, `chore:`, with an optional scope such as `feat(kafka):`.
 - Merge into `main` only when CI is green. A red build right after a `test:` commit is expected.
 - Use a merge commit or rebase, never squash, so the test-first history survives.
-- Each PR description covers what it does, how to test it, what Claude wrote and what Joe changed, and the related ADR.
+- Each PR description covers what it does, how to test it, how AI was used, and the related ADR.
 
 ## PR plan
 

@@ -114,6 +114,28 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-failsafe-plugin</artifactId>
 			</plugin>
+			<!-- Mutation testing: ./mvnw test-compile org.pitest:pitest-maven:mutationCoverage -->
+			<plugin>
+				<groupId>org.pitest</groupId>
+				<artifactId>pitest-maven</artifactId>
+				<version>1.31.1</version>
+				<configuration>
+					<!-- Pure logic only: PIT reruns tests many times, so database tests would be too slow -->
+					<targetClasses>
+						<param>com.rebalancer.portfolio.DriftCalculator</param>
+					</targetClasses>
+					<targetTests>
+						<param>com.rebalancer.portfolio.DriftCalculatorTest</param>
+					</targetTests>
+				</configuration>
+				<dependencies>
+					<dependency>
+						<groupId>org.pitest</groupId>
+						<artifactId>pitest-junit5-plugin</artifactId>
+						<version>1.2.3</version>
+					</dependency>
+				</dependencies>
+			</plugin>
 		</plugins>
 	</build>
 
