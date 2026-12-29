@@ -1,0 +1,6 @@
+.git
+.idea
+docs
+target
+frontend/node
+frontend/node_modules
