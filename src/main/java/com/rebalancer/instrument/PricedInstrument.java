@@ -12,5 +12,7 @@ public record PricedInstrument(
 		String sector,
 		int lotSize,
 		boolean issuerLimitExempt,
-		BigDecimal price) {
+		BigDecimal price,
+		BigDecimal volatility,
+		BigDecimal expectedGrowth) {
 }

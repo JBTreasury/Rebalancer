@@ -22,4 +22,10 @@ class InstrumentPrice {
 	protected InstrumentPrice() {
 	}
 
+	InstrumentPrice(UUID instrumentId, BigDecimal price) {
+		this.instrumentId = instrumentId;
+		this.price = price;
+		this.updatedAt = Instant.now();
+	}
+
 }
