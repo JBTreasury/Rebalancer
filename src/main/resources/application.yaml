@@ -13,6 +13,10 @@ spring:
     properties:
       # Loads the lists of up to 100 proposals in one query instead of one query each
       hibernate.default_batch_fetch_size: 100
+  web:
+    resources:
+      # Browsers may keep the page but must ask whether it changed, so a new release shows up at once
+      cache.cachecontrol.no-cache: true
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
