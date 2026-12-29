@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Market } from "./api";
+import { type Market, send } from "./api";
 import { Controls } from "./Controls";
 import { Holdings } from "./Holdings";
 import { PortfolioCards } from "./PortfolioCards";
@@ -32,6 +32,16 @@ export function App() {
       setMessage(problem instanceof Error ? problem.message : String(problem));
     }
     refresh();
+  };
+
+  const reset = () => {
+    const key = window.prompt("Admin key");
+    if (key) {
+      run(async () => {
+        await send("POST", "/demo/reset", undefined, { "X-Admin-Key": key });
+        return "The demo is back to its starting data.";
+      });
+    }
   };
 
   return (
@@ -69,7 +79,10 @@ export function App() {
         )}
       </main>
       <footer className="muted">
-        Random seed: {market.seed}. Every visitor shares this market, so prices can move because of someone else.
+        Random seed: {market.seed}. Every visitor shares this market, so prices can move because of someone else.{" "}
+        <button className="link" onClick={reset}>
+          Reset demo
+        </button>
       </footer>
     </>
   );

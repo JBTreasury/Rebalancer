@@ -1,9 +1,11 @@
 package com.rebalancer.market;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 
 import com.rebalancer.instrument.InstrumentCatalog;
+import com.rebalancer.instrument.PricedInstrument;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -17,7 +19,7 @@ public class MarketSimulation {
 
 	private final long seed;
 
-	private final MarketClock clock = new MarketClock();
+	private MarketClock clock = new MarketClock();
 
 	private PriceSimulator simulator;
 
@@ -74,12 +76,23 @@ public class MarketSimulation {
 	// Built on first use, once the database is ready. Continues from the last stored prices.
 	private PriceSimulator simulator() {
 		if (simulator == null) {
-			simulator = new PriceSimulator(seed, catalog.findAllPriced().stream()
-					.map(i -> new SimulatedInstrument(i.ticker(), i.sector(), i.price(), i.volatility().doubleValue(),
-							i.expectedGrowth().doubleValue()))
-					.toList());
+			simulator = startFrom(catalog.findAllPriced());
 		}
 		return simulator;
+	}
+
+	/** Back to the first morning, with the same seed and so the same random moves. */
+	synchronized void restart(List<PricedInstrument> instruments) {
+		clock = new MarketClock();
+		speed = 1;
+		simulator = startFrom(instruments);
+	}
+
+	private PriceSimulator startFrom(List<PricedInstrument> instruments) {
+		return new PriceSimulator(seed, instruments.stream()
+				.map(i -> new SimulatedInstrument(i.ticker(), i.sector(), i.price(), i.volatility().doubleValue(),
+						i.expectedGrowth().doubleValue()))
+				.toList());
 	}
 
 }

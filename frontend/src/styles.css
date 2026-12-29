@@ -37,6 +37,8 @@ button.quiet { background: transparent; border-color: #555; color: var(--text); 
 button.quiet:hover:not(:disabled) { background: var(--raised); }
 button.quiet:disabled { color: #8d8d8d; border-color: var(--line); }
 button:focus-visible, summary:focus-visible, svg:focus-visible { outline: 2px solid #84b9f3; outline-offset: 2px; }
+button.link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; }
+button.link:hover:not(:disabled) { background: none; color: var(--text); }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
 .controls { margin: 0; }
 .gap { width: 12px; }
