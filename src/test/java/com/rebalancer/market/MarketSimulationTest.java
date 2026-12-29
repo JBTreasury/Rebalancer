@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class MarketSimulationTest {
 
 	private final MarketSimulation simulation = new MarketSimulation(mock(InstrumentCatalog.class),
-			mock(PriceTickPublisher.class), 42);
+			mock(PriceTickPublisher.class), mock(MarketClockStore.class), 42);
 
 	@Test
 	void startsFastSoVisitorsSeeTheMarketMove() {

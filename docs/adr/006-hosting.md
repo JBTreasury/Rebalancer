@@ -25,7 +25,7 @@ The demo must open from one link, at any time, without a wait. It needs a web ap
 - The app must fit in 512 MB, so Java's heap is limited to 256 MB.
 - The free Kafka plan allows five topics with two partitions each, which is exactly what the app uses. Retries therefore happen inside the consumers, not in extra topics.
 - There is one instance, so rate limits and the simulated market can live in memory (ADR-004).
-- A deploy restarts the market clock. Prices and portfolios continue from the database.
+- A deploy pauses the market for about a minute. The clock, prices and portfolios continue from the database, but a recession in progress ends.
 
 ## Moving to AWS later
 

@@ -9,8 +9,20 @@ class MarketClock {
 
 	private long minutesElapsed;
 
+	MarketClock() {
+		this(0);
+	}
+
+	MarketClock(long minutesElapsed) {
+		this.minutesElapsed = minutesElapsed;
+	}
+
 	void advance(int minutes) {
 		minutesElapsed += minutes;
+	}
+
+	long minutesElapsed() {
+		return minutesElapsed;
 	}
 
 	MarketTime now() {
