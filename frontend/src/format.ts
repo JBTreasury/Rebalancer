@@ -1,13 +1,13 @@
 export const money = (value: number) => `$${Math.round(value).toLocaleString("en-US")}`;
 
-export const millions = (value: number, digits = 2) => `$${(value / 1e6).toFixed(digits)}M`;
+export const millions = (value: number) => `$${(value / 1e6).toFixed(2)}M`;
 
 export const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 
-export const signedPercent = (value: number) => {
-  const rounded = Math.round(value * 1000) / 10;
+export const signedPercent = (value: number, digits = 1) => {
+  const rounded = Number((value * 100).toFixed(digits));
   const sign = rounded > 0 ? "+" : rounded < 0 ? "\u2212" : "";
-  return `${sign}${Math.abs(rounded).toFixed(1)}%`;
+  return `${sign}${Math.abs(rounded).toFixed(digits)}%`;
 };
 
 export const count = (value: number) => value.toLocaleString("en-US");
