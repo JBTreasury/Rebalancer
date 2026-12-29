@@ -15,7 +15,15 @@ export function App() {
   const { dashboard, error, refresh } = useDashboard();
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [message, setMessage] = useState("Trigger a market event, then rebalance the portfolio it disturbs.");
-  const [page, setPage] = useState<"portfolios" | "inbox">("portfolios");
+  const [page, setPage] = useState<"portfolios" | "inbox">(
+    window.location.hash === "#inbox" ? "inbox" : "portfolios",
+  );
+
+  // Kept in the address, so the inbox survives a reload and can be linked to
+  const open = (next: "portfolios" | "inbox") => {
+    window.history.replaceState(null, "", `#${next}`);
+    setPage(next);
+  };
 
   if (!dashboard) {
     return <main className="muted">{error ? `Cannot load the dashboard: ${error}` : "Loading…"}</main>;
@@ -59,10 +67,10 @@ export function App() {
           {error ? `Connection problem: ${error}. Trying again…` : message}
         </p>
         <nav className="tabs">
-          <button aria-pressed={page === "portfolios"} onClick={() => setPage("portfolios")}>
+          <button aria-pressed={page === "portfolios"} onClick={() => open("portfolios")}>
             Portfolios
           </button>
-          <button aria-pressed={page === "inbox"} onClick={() => setPage("inbox")}>
+          <button aria-pressed={page === "inbox"} onClick={() => open("inbox")}>
             Review inbox{toReview > 0 && ` (${toReview})`}
           </button>
         </nav>
