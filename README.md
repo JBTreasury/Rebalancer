@@ -2,7 +2,7 @@
 
 Rebalancer spots when a portfolio has drifted from its target mix, proposes the trades to fix it, checks them against compliance rules, and applies the fills exactly once.
 
-> **Status: design stage.** The application starts but has no features yet. This README describes the planned first version. All data is simulated, and nothing here is investment advice.
+> All data is simulated, and nothing here is investment advice.
 
 ## How it works
 
@@ -56,30 +56,32 @@ You will need Docker and JDK 25.
 git clone https://github.com/JBTreasury/Rebalancer.git
 cd Rebalancer
 docker compose up -d --wait   # Postgres, Kafka and Schema Registry
-./mvnw spring-boot:run        # on Windows: .\mvnw.cmd spring-boot:run
+./mvnw package -DskipTests    # on Windows: .\mvnw.cmd package -DskipTests
+java -jar target/rebalancer-0.0.1-SNAPSHOT.jar
 ```
 
-Check http://localhost:8080/actuator/health, which should report `UP`. There are no features to try yet.
+Open http://localhost:8080. Click **Recession**, wait two minutes, then rebalance a portfolio. **Retry storm** and **Click storm** show the duplicate and flood controls at work.
 
 Run all tests with `./mvnw verify`. Docker must be running, because the integration tests start their own Postgres and Kafka.
 
 ## What it proves
 
-Each row will link to its test once that test exists.
+Each claim has a test.
 
-| Claim | Planned test |
+| Claim | Test |
 | --- | --- |
-| Approving twice with the same key creates one set of orders | `ApproveProposalIdempotencyIT` |
-| A replayed fill changes nothing, and a bad message goes to a dead-letter topic | `FillConsumerIT` |
-| Two simultaneous fills leave the right final quantity | `ConcurrentFillsIT` |
-| Rebalancing ends within tolerance and keeps the cash buffer | `RebalancerTest` |
-| Trades that break a compliance rule are blocked | `ComplianceRulesTest` |
-| Event schemas stay backward compatible | `OrderEventSchemaTest` |
-| One abusive IP is limited without affecting others | `IpRateLimitFilterTest` |
+| Approving twice with the same key creates one set of orders | [`ApproveProposalIdempotencyIT`](src/test/java/com/rebalancer/rebalance/ApproveProposalIdempotencyIT.java) |
+| A replayed fill changes nothing, and a bad message goes to a dead-letter topic | [`FillConsumerIT`](src/test/java/com/rebalancer/messaging/FillConsumerIT.java) |
+| Two simultaneous fills leave the right final quantity | [`ConcurrentFillsIT`](src/test/java/com/rebalancer/portfolio/ConcurrentFillsIT.java) |
+| Rebalancing ends within tolerance and keeps the cash buffer | [`RebalancerTest`](src/test/java/com/rebalancer/rebalance/RebalancerTest.java) |
+| Trades that break a compliance rule are blocked | [`ComplianceRulesTest`](src/test/java/com/rebalancer/compliance/ComplianceRulesTest.java) |
+| Event schemas stay backward compatible | [`OrderEventSchemaTest`](src/test/java/com/rebalancer/orders/OrderEventSchemaTest.java) |
+| One abusive IP is limited without affecting others | [`IpRateLimitFilterTest`](src/test/java/com/rebalancer/ratelimit/IpRateLimitFilterTest.java) |
+| The whole flow, from proposal to fills, ends on target | [`RebalanceFlowIT`](src/test/java/com/rebalancer/RebalanceFlowIT.java) |
 
 ## Why this matters
 
-US broker-dealers with market access must have controls that reject erroneous orders, including ones that look like duplicates ([SEC Rule 15c3-5](https://www.ecfr.gov/current/title-17/chapter-II/part-240/subject-group-ECFRc8401dcba174f73/section-240.15c3-5)). FINRA notes that balancing those controls against unduly inhibiting trading "can be challenging" ([2017 exam findings](https://finra.org/industry/2017-report-exam-findings/market-access-controls)). The rule does not apply directly to asset managers. Rebalancer models the internal controls an asset manager might run before an order reaches a broker: see [ADR-005](docs/adr/005-duplicate-and-erroneous-order-controls.md) and the planned review inbox.
+US broker-dealers with market access must have controls that reject erroneous orders, including ones that look like duplicates ([SEC Rule 15c3-5](https://www.ecfr.gov/current/title-17/chapter-II/part-240/subject-group-ECFRc8401dcba174f73/section-240.15c3-5)). FINRA notes that balancing those controls against unduly inhibiting trading "can be challenging" ([2017 exam findings](https://finra.org/industry/2017-report-exam-findings/market-access-controls)). The rule does not apply directly to asset managers. Rebalancer models the internal controls an asset manager might run before an order reaches a broker: see [ADR-005](docs/adr/005-duplicate-and-erroneous-order-controls.md) and the review inbox.
 
 ## Design decisions
 
@@ -90,6 +92,7 @@ US broker-dealers with market access must have controls that reject erroneous or
 | [003](docs/adr/003-compliance-fails-closed.md) | Block approval when compliance checks fail |
 | [004](docs/adr/004-rate-limiting.md) | Rate limits in the app, floods handled at the edge |
 | [005](docs/adr/005-duplicate-and-erroneous-order-controls.md) | Duplicate and erroneous order controls |
+| [006](docs/adr/006-hosting.md) | Host the demo on Render, with Kafka on Aiven |
 
 ## Designed, not yet built
 
