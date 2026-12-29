@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Set;
 
 import com.rebalancer.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
@@ -23,7 +25,11 @@ class DriftServiceIT {
 
 	@Test
 	void demoPortfoliosStartCloseToTheirTargets() {
-		assertThat(portfolios.findAll()).isNotEmpty().allSatisfy(portfolio -> {
+		List<Portfolio> demo = portfolios.findAll().stream()
+				.filter(portfolio -> Set.of("Growth", "Balanced", "Defensive").contains(portfolio.getName()))
+				.toList();
+
+		assertThat(demo).hasSize(3).allSatisfy(portfolio -> {
 			DriftReport report = driftService.driftFor(portfolio.getId());
 
 			assertThat(report.totalValue()).isEqualByComparingTo("10000000");

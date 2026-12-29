@@ -23,6 +23,14 @@ class CashBalance {
 	protected CashBalance() {
 	}
 
+	void add(BigDecimal change) {
+		amount = amount.add(change);
+	}
+
+	UUID getPortfolioId() {
+		return portfolioId;
+	}
+
 	BigDecimal getAmount() {
 		return amount;
 	}

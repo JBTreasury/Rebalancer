@@ -15,8 +15,29 @@
 	<description>Portfolio rebalancing and order management demo</description>
 	<properties>
 		<java.version>25</java.version>
+		<avro.version>1.12.2</avro.version>
+		<confluent.version>8.4.1</confluent.version>
 	</properties>
 	<dependencies>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-graphql</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-graphql-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.avro</groupId>
+			<artifactId>avro</artifactId>
+			<version>${avro.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.confluent</groupId>
+			<artifactId>kafka-avro-serializer</artifactId>
+			<version>${confluent.version}</version>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
@@ -103,11 +124,67 @@
 		</dependency>
 	</dependencies>
 
+	<repositories>
+		<!-- The Confluent Avro serializer is not on Maven Central -->
+		<repository>
+			<id>confluent</id>
+			<url>https://packages.confluent.io/maven/</url>
+		</repository>
+	</repositories>
+
 	<build>
 		<plugins>
+			<!-- Generates Java classes from src/main/avro -->
+			<plugin>
+				<groupId>org.apache.avro</groupId>
+				<artifactId>avro-maven-plugin</artifactId>
+				<version>${avro.version}</version>
+				<executions>
+					<execution>
+						<phase>generate-sources</phase>
+						<goals>
+							<goal>schema</goal>
+						</goals>
+						<configuration>
+							<stringType>String</stringType>
+							<enableDecimalLogicalType>true</enableDecimalLogicalType>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+			<!-- Builds the dashboard and packs it into the jar. Downloads its own Node, so none needs installing.
+			     Runs at "package", so the unit tests stay fast. -->
+			<plugin>
+				<groupId>com.github.eirslett</groupId>
+				<artifactId>frontend-maven-plugin</artifactId>
+				<version>2.0.2</version>
+				<configuration>
+					<workingDirectory>frontend</workingDirectory>
+					<nodeVersion>v26.15.1</nodeVersion>
+				</configuration>
+				<executions>
+					<execution>
+						<id>install-node</id>
+						<phase>prepare-package</phase>
+						<goals><goal>install-node-and-npm</goal></goals>
+					</execution>
+					<execution>
+						<id>install-packages</id>
+						<phase>prepare-package</phase>
+						<goals><goal>npm</goal></goals>
+						<configuration><arguments>ci</arguments></configuration>
+					</execution>
+					<execution>
+						<id>build-dashboard</id>
+						<phase>prepare-package</phase>
+						<goals><goal>npm</goal></goals>
+						<configuration><arguments>run build</arguments></configuration>
+					</execution>
+				</executions>
 			</plugin>
 			<!-- Runs *IT integration tests during "verify" -->
 			<plugin>
@@ -123,9 +200,14 @@
 					<!-- Pure logic only: PIT reruns tests many times, so database tests would be too slow -->
 					<targetClasses>
 						<param>com.rebalancer.portfolio.DriftCalculator</param>
+						<param>com.rebalancer.rebalance.Rebalancer</param>
+						<param>com.rebalancer.compliance.*Rule</param>
+						<param>com.rebalancer.compliance.ComplianceService</param>
 					</targetClasses>
 					<targetTests>
 						<param>com.rebalancer.portfolio.DriftCalculatorTest</param>
+						<param>com.rebalancer.rebalance.RebalancerTest</param>
+						<param>com.rebalancer.compliance.*Test</param>
 					</targetTests>
 				</configuration>
 				<dependencies>

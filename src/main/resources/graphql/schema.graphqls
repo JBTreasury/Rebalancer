@@ -1,0 +1,116 @@
+type Query {
+    "Every portfolio, sorted by name"
+    portfolios: [Portfolio!]!
+    portfolio(id: ID!): Portfolio
+    market: Market!
+    "Up to 100 cases, unresolved ones first"
+    reviewCases: [ReviewCase!]!
+}
+
+type Portfolio {
+    id: ID!
+    name: String!
+    totalValue: Float!
+    "All weights and drifts are fractions: 0.02 means 2%"
+    cashWeight: Float!
+    "The largest drift of any holding, ignoring its direction"
+    maxDrift: Float!
+    holdings: [Holding!]!
+    "Up to one trading day of values, oldest first"
+    valueHistory: [ValuePoint!]!
+    "The proposal waiting for a decision, if there is one"
+    openProposal: RebalanceProposal
+    "Up to 50 orders, newest first"
+    orders: [Order!]!
+}
+
+type Holding {
+    ticker: String!
+    name: String!
+    sector: String!
+    volatility: Volatility!
+    price: Float!
+    quantity: Float!
+    weight: Float!
+    targetWeight: Float!
+    "Positive means over target"
+    drift: Float!
+}
+
+enum Volatility { CALM MODERATE JUMPY }
+
+type ValuePoint {
+    day: Int!
+    time: String!
+    value: Float!
+}
+
+type RebalanceProposal {
+    id: ID!
+    status: ProposalStatus!
+    trades: [ProposedTrade!]!
+    compliance: [ComplianceOutcome!]!
+    "False if any compliance rule failed or could not be checked"
+    approvable: Boolean!
+}
+
+enum ProposalStatus { PROPOSED APPROVED REJECTED EXPIRED }
+
+type ProposedTrade {
+    ticker: String!
+    side: Side!
+    quantity: Float!
+    price: Float!
+}
+
+enum Side { BUY SELL }
+
+type ComplianceOutcome {
+    rule: String!
+    status: ComplianceStatus!
+    detail: String!
+}
+
+enum ComplianceStatus { PASSED FAILED NOT_CHECKED }
+
+type Order {
+    id: ID!
+    ticker: String!
+    side: Side!
+    quantity: Float!
+    filledQuantity: Float!
+    status: OrderStatus!
+}
+
+enum OrderStatus { NEW PARTIALLY_FILLED FILLED }
+
+type Market {
+    day: Int!
+    time: String!
+    "Trading minutes that pass in each real second"
+    speed: Int!
+    seed: Int!
+    recessionActive: Boolean!
+}
+
+type ReviewCase {
+    id: ID!
+    type: ReviewType!
+    severity: Severity!
+    "The idempotency key, execution id or IP address. Real addresses are partly hidden"
+    subject: String!
+    detail: String!
+    likelyCause: String!
+    status: ReviewStatus!
+    "How many times it happened"
+    count: Int!
+    firstSeen: String!
+    lastSeen: String!
+    canUnblock: Boolean!
+}
+
+enum ReviewType { DUPLICATE_REQUEST DUPLICATE_FILL KEY_REUSED IP_BLOCKED }
+
+enum Severity { LOW HIGH }
+
+enum ReviewStatus { OPEN ACKNOWLEDGED RESOLVED }

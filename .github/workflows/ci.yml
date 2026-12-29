@@ -21,3 +21,32 @@ jobs:
           cache: maven
       - name: Build and run all tests
         run: sh ./mvnw --batch-mode --no-transfer-progress verify
+
+  avro-compatibility:
+    # Fails if a schema change would stop the app reading messages already in Kafka
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Get the schemas from the target branch
+        id: previous
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: |
+          git fetch --depth=1 origin "$BASE_BRANCH"
+          mkdir -p target/previous-avro
+          for file in $(git ls-tree --name-only FETCH_HEAD src/main/avro/); do
+            git show "FETCH_HEAD:$file" > "target/previous-avro/$(basename "$file")"
+          done
+          echo "count=$(ls target/previous-avro | wc -l)" >> "$GITHUB_OUTPUT"
+      - name: Compare with the schemas in this pull request
+        if: steps.previous.outputs.count != '0'
+        run: >-
+          sh ./mvnw --batch-mode --no-transfer-progress test
+          -Dtest=AvroBackwardCompatibilityTest -Davro.previous=target/previous-avro

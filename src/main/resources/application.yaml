@@ -10,14 +10,62 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate # Flyway owns the schema; Hibernate only checks it
+    properties:
+      # Loads the lists of up to 100 proposals in one query instead of one query each
+      hibernate.default_batch_fetch_size: 100
+  web:
+    resources:
+      # Browsers may keep the page but must ask whether it changed, so a new release shows up at once
+      cache.cachecontrol.no-cache: true
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # Wraps the Avro reader so one unreadable message cannot block a partition
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+      acks: all
+    properties:
+      schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8081}
+      specific.avro.reader: true
+      spring.deserializer.value.delegate.class: io.confluent.kafka.serializers.KafkaAvroDeserializer
+
+  task:
+    scheduling:
+      # The default is one thread, where one slow job would delay the market and all the others
+      pool.size: 4
 
 server:
   shutdown: graceful
+  compression:
+    # The dashboard polls every second, and its JSON shrinks to about a tenth
+    enabled: true
+    mime-types: text/html,text/css,text/javascript,application/javascript,application/json,application/graphql-response+json
 
 management:
   endpoints:
     web:
       exposure:
         include: health
+
+market:
+  simulator:
+    enabled: true
+    seed: 42 # the same seed always gives the same prices
+
+broker:
+  fill-delay: 150ms
+
+rate-limit:
+  # The dashboard sends about 10 requests in 10 seconds
+  requests: 100
+  window: 10s
+  refusals-before-block: 50
+  block-duration: 15m
+  trusted-proxies: ${TRUSTED_PROXIES:0}
+
+demo:
+  admin-key: ${DEMO_ADMIN_KEY:}
