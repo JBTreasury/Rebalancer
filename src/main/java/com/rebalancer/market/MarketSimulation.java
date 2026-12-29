@@ -22,29 +22,33 @@ public class MarketSimulation {
 
 	private final long seed;
 
-	private MarketClock clock = new MarketClock();
+	private final MarketClockStore clockStore;
+
+	private MarketClock clock;
 
 	private PriceSimulator simulator;
 
 	private int speed = STARTING_SPEED;
 
-	MarketSimulation(InstrumentCatalog catalog, PriceTickPublisher publisher,
+	MarketSimulation(InstrumentCatalog catalog, PriceTickPublisher publisher, MarketClockStore clockStore,
 			@Value("${market.simulator.seed}") long seed) {
 		this.catalog = catalog;
 		this.publisher = publisher;
+		this.clockStore = clockStore;
 		this.seed = seed;
 	}
 
 	/** Moves the market forward by one real second. */
 	synchronized Map<String, BigDecimal> tick() {
-		clock.advance(speed);
+		clock().advance(speed);
 		Map<String, BigDecimal> prices = simulator().tick(speed);
 		publisher.publish(prices);
+		clockStore.save(clock().minutesElapsed());
 		return prices;
 	}
 
 	public synchronized MarketTime now() {
-		return clock.now();
+		return clock().now();
 	}
 
 	public long seed() {
@@ -74,6 +78,13 @@ public class MarketSimulation {
 
 	synchronized void list(SimulatedInstrument instrument) {
 		simulator().list(instrument);
+	}
+
+	private MarketClock clock() {
+		if (clock == null) {
+			clock = new MarketClock(clockStore.load());
+		}
+		return clock;
 	}
 
 	// Built on first use, once the database is ready. Continues from the last stored prices.
