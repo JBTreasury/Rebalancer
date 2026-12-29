@@ -62,6 +62,10 @@ class Position {
 		return id;
 	}
 
+	UUID getPortfolioId() {
+		return portfolioId;
+	}
+
 	UUID getInstrumentId() {
 		return instrumentId;
 	}

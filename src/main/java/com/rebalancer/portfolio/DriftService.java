@@ -21,7 +21,10 @@ public class DriftService {
 	}
 
 	public DriftReport driftFor(UUID portfolioId) {
-		PortfolioSnapshot snapshot = snapshots.of(portfolioId);
+		return driftOf(snapshots.of(portfolioId));
+	}
+
+	DriftReport driftOf(PortfolioSnapshot snapshot) {
 		List<Holding> holdings = snapshot.lines().stream()
 				.map(line -> new Holding(line.instrument().ticker(), line.quantity(), line.instrument().price()))
 				.toList();

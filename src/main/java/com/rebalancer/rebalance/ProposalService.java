@@ -1,6 +1,7 @@
 package com.rebalancer.rebalance;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -91,6 +92,13 @@ public class ProposalService {
 	@Transactional(readOnly = true)
 	public ProposalView find(UUID proposalId) {
 		return view(load(proposalId));
+	}
+
+	/** The proposal waiting for a decision in each portfolio that has one. */
+	@Transactional(readOnly = true)
+	public Map<UUID, ProposalView> open(Collection<UUID> portfolioIds) {
+		return proposals.findByPortfolioIdInAndStatus(portfolioIds, ProposalStatus.PROPOSED).stream()
+				.collect(Collectors.toMap(RebalanceProposal::getPortfolioId, this::view));
 	}
 
 	private RebalanceProposal load(UUID proposalId) {

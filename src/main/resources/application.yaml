@@ -10,6 +10,9 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate # Flyway owns the schema; Hibernate only checks it
+    properties:
+      # Loads the lists of up to 100 proposals in one query instead of one query each
+      hibernate.default_batch_fetch_size: 100
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
