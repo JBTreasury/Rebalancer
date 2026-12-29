@@ -1,0 +1,17 @@
+{
+  "type": "record",
+  "name": "OrderEvent",
+  "namespace": "com.rebalancer.orders.v1",
+  "doc": "An order that was created and should be sent to the broker.",
+  "fields": [
+    {"name": "eventId", "type": "string", "doc": "Unique per event, so consumers can ignore repeats."},
+    {"name": "orderId", "type": "string"},
+    {"name": "portfolioId", "type": "string", "doc": "Also the message key (ADR-002)."},
+    {"name": "ticker", "type": "string"},
+    {"name": "side", "type": {"type": "enum", "name": "OrderSide", "symbols": ["BUY", "SELL"]}},
+    {"name": "quantity", "type": {"type": "bytes", "logicalType": "decimal", "precision": 19, "scale": 4}},
+    {"name": "status", "type": "string"},
+    {"name": "occurredAt", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "traceId", "type": ["null", "string"], "default": null}
+  ]
+}
