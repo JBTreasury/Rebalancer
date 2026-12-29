@@ -49,9 +49,10 @@ class StormIT {
 		String key = "approve-" + proposalId;
 		mvc.perform(MockMvcRequestBuilders.post("/api/v1/rebalance-proposals/{id}/approve", proposalId)
 				.header("Idempotency-Key", key).contentType(MediaType.APPLICATION_JSON).content("{}"));
-		await().atMost(LIMIT).until(() -> "FILLED".equals(
-				jdbc.queryForObject("select status from orders where portfolio_id = ?", String.class, portfolioId))
-				&& quantity(portfolioId).signum() > 0);
+		// Positions are updated separately from orders, so an order can be filled before its last shares arrive
+		await().atMost(LIMIT).ignoreExceptions().untilAsserted(() -> assertThat(quantity(portfolioId)).isEqualByComparingTo(
+				jdbc.queryForObject("select quantity from orders where portfolio_id = ? and status = 'FILLED'",
+						BigDecimal.class, portfolioId)));
 		BigDecimal before = quantity(portfolioId);
 
 		MockHttpServletResponse response = post("/api/v1/demo/retry-storm", Map.of("portfolioId", portfolioId));
