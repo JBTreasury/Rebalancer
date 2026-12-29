@@ -1,0 +1,94 @@
+package com.rebalancer.rebalance;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import com.rebalancer.common.Side;
+import com.rebalancer.compliance.ComplianceOutcome;
+import com.rebalancer.compliance.ComplianceService;
+import com.rebalancer.compliance.ProposedPortfolio;
+import com.rebalancer.portfolio.PortfolioSnapshot;
+import com.rebalancer.portfolio.PortfolioSnapshots;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class ProposalService {
+
+	private final PortfolioSnapshots snapshots;
+
+	private final Rebalancer rebalancer;
+
+	private final ComplianceService compliance;
+
+	private final ProposalRepository proposals;
+
+	ProposalService(PortfolioSnapshots snapshots, Rebalancer rebalancer, ComplianceService compliance,
+			ProposalRepository proposals) {
+		this.snapshots = snapshots;
+		this.rebalancer = rebalancer;
+		this.compliance = compliance;
+		this.proposals = proposals;
+	}
+
+	@Transactional
+	public ProposalView propose(UUID portfolioId) {
+		PortfolioSnapshot portfolio = snapshots.of(portfolioId);
+		List<ProposedTrade> trades = rebalancer.propose(portfolio);
+		if (trades.isEmpty()) {
+			throw new ProposalConflictException("The portfolio is inside its 2% band, so there is nothing to trade");
+		}
+		List<ComplianceOutcome> outcomes = compliance.check(afterTrades(portfolio, trades));
+
+		// Flushed first, because the database allows only one open proposal per portfolio
+		proposals.findByPortfolioIdAndStatus(portfolioId, ProposalStatus.PROPOSED).ifPresent(open -> {
+			open.moveTo(ProposalStatus.EXPIRED);
+			proposals.saveAndFlush(open);
+		});
+		return view(proposals.save(new RebalanceProposal(portfolioId, trades, outcomes)));
+	}
+
+	@Transactional
+	public ProposalView reject(UUID proposalId) {
+		RebalanceProposal proposal = load(proposalId);
+		proposal.moveTo(ProposalStatus.REJECTED);
+		return view(proposal);
+	}
+
+	@Transactional(readOnly = true)
+	public ProposalView find(UUID proposalId) {
+		return view(load(proposalId));
+	}
+
+	private RebalanceProposal load(UUID proposalId) {
+		return proposals.findById(proposalId).orElseThrow(() -> new ProposalNotFoundException(proposalId));
+	}
+
+	private ProposalView view(RebalanceProposal proposal) {
+		// Copied while the transaction is open, because the lists load lazily
+		List<ComplianceOutcome> outcomes = List.copyOf(proposal.getCompliance());
+		boolean approvable = proposal.getStatus() == ProposalStatus.PROPOSED && compliance.allPassed(outcomes);
+		return new ProposalView(proposal.getId(), proposal.getPortfolioId(), proposal.getStatus(),
+				proposal.getCreatedAt(), List.copyOf(proposal.getTrades()), outcomes, approvable);
+	}
+
+	private static ProposedPortfolio afterTrades(PortfolioSnapshot portfolio, List<ProposedTrade> trades) {
+		Map<UUID, BigDecimal> changes = trades.stream().collect(Collectors.toMap(ProposedTrade::instrumentId,
+				trade -> trade.side() == Side.BUY ? trade.quantity() : trade.quantity().negate()));
+		List<ProposedPortfolio.Holding> holdings = portfolio.lines().stream()
+				.map(line -> {
+					BigDecimal quantity = line.quantity()
+							.add(changes.getOrDefault(line.instrument().id(), BigDecimal.ZERO));
+					return new ProposedPortfolio.Holding(line.instrument().ticker(), line.instrument().issuerId(),
+							line.instrument().issuerLimitExempt(), quantity.multiply(line.instrument().price()));
+				})
+				.toList();
+		// Trading swaps cash for holdings at the same price, so the total does not change
+		return new ProposedPortfolio(portfolio.totalValue(), holdings,
+				trades.stream().map(ProposedTrade::ticker).toList());
+	}
+
+}

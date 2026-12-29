@@ -14,6 +14,7 @@ Fail closed. A proposal can be approved only when every active rule has a record
 - A failed rule, an error and a missing result all block approval.
 - The server enforces this. Disabling the Approve button is only a convenience for the user.
 - The response says which rule blocked approval, and whether it failed or could not be checked.
+- The rules run when a proposal is created and again when it is approved, using the latest prices and restricted list. A proposal that passed earlier can still be blocked.
 - There is no override in the first version.
 - The Treasury fund is exempt from the 10% issuer limit. The gold fund and every stock count toward it. The limit is our own rule, but the exemption follows a common pattern: the US definition of a [diversified fund](https://www.law.cornell.edu/uscode/text/15/80a-5) also leaves government securities and shares of other investment companies out of its per-issuer cap.
 
@@ -31,7 +32,3 @@ Fail closed. A proposal can be approved only when every active rule has a record
 - The exemption must be an explicit setting on the instrument, not a check on its name or ticker.
 - Tests must cover the error and missing-result cases as well as a plain failure.
 - If compliance becomes a separate service, the same rule applies to timeouts and an open circuit breaker.
-
-## Open question, to settle before PR 4
-
-- **Are rules checked again at approval?** Prices can move after the proposal is made, so an earlier pass may be out of date.
