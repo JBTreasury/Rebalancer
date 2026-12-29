@@ -1,20 +1,38 @@
 import { useState } from "react";
 import type { Market } from "./api";
+import { Controls } from "./Controls";
 import { Holdings } from "./Holdings";
 import { PortfolioCards } from "./PortfolioCards";
+import { RebalancePanel } from "./RebalancePanel";
+import { ReviewInbox } from "./ReviewInbox";
 import { useDashboard } from "./useDashboard";
 import { ValueChart } from "./ValueChart";
 
+/** Runs a command, shows its result or its error, and refreshes the page. */
+export type RunAction = (action: () => Promise<string>) => Promise<void>;
+
 export function App() {
-  const { dashboard, error } = useDashboard();
+  const { dashboard, error, refresh } = useDashboard();
   const [chosenId, setChosenId] = useState<string | null>(null);
+  const [message, setMessage] = useState("Trigger a market event, then rebalance the portfolio it disturbs.");
+  const [page, setPage] = useState<"portfolios" | "inbox">("portfolios");
 
   if (!dashboard) {
     return <main className="muted">{error ? `Cannot load the dashboard: ${error}` : "Loading…"}</main>;
   }
 
-  const { market, portfolios } = dashboard;
+  const { market, portfolios, reviewCases } = dashboard;
   const selected = portfolios.find((p) => p.id === chosenId) ?? portfolios.find((p) => p.name === "Growth") ?? portfolios[0];
+  const toReview = reviewCases.filter((c) => c.status !== "RESOLVED").length;
+
+  const run: RunAction = async (action) => {
+    try {
+      setMessage(await action());
+    } catch (problem) {
+      setMessage(problem instanceof Error ? problem.message : String(problem));
+    }
+    refresh();
+  };
 
   return (
     <>
@@ -26,10 +44,29 @@ export function App() {
         <Clock market={market} />
       </header>
       <main>
-        {error && <p role="status">Connection problem: {error}. Trying again…</p>}
-        <PortfolioCards portfolios={portfolios} selectedId={selected.id} onSelect={setChosenId} />
-        <ValueChart portfolios={portfolios} />
-        <Holdings portfolio={selected} />
+        <Controls dashboard={dashboard} portfolio={selected} run={run} />
+        <p className="message" role="status">
+          {error ? `Connection problem: ${error}. Trying again…` : message}
+        </p>
+        <nav className="tabs">
+          <button aria-pressed={page === "portfolios"} onClick={() => setPage("portfolios")}>
+            Portfolios
+          </button>
+          <button aria-pressed={page === "inbox"} onClick={() => setPage("inbox")}>
+            Review inbox{toReview > 0 && ` (${toReview})`}
+          </button>
+        </nav>
+        {page === "inbox" && <ReviewInbox cases={reviewCases} run={run} />}
+        {page === "portfolios" && (
+          <>
+            <PortfolioCards portfolios={portfolios} selectedId={selected.id} onSelect={setChosenId} />
+            <ValueChart portfolios={portfolios} />
+            <div className="columns">
+              <Holdings portfolio={selected} />
+              <RebalancePanel key={selected.id} portfolio={selected} run={run} />
+            </div>
+          </>
+        )}
       </main>
       <footer className="muted">
         Random seed: {market.seed}. Every visitor shares this market, so prices can move because of someone else.
