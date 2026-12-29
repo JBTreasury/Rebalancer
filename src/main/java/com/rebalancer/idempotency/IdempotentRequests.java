@@ -7,6 +7,9 @@ import java.util.HexFormat;
 import java.util.Map;
 import java.util.function.Supplier;
 
+import com.rebalancer.review.ReviewSignal;
+import com.rebalancer.review.ReviewType;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,9 +23,12 @@ public class IdempotentRequests {
 
 	private final JsonMapper json;
 
-	IdempotentRequests(JdbcTemplate jdbc, JsonMapper json) {
+	private final ApplicationEventPublisher events;
+
+	IdempotentRequests(JdbcTemplate jdbc, JsonMapper json, ApplicationEventPublisher events) {
 		this.jdbc = jdbc;
 		this.json = json;
+		this.events = events;
 	}
 
 	/**
@@ -49,8 +55,10 @@ public class IdempotentRequests {
 		Map<String, Object> stored = jdbc.queryForMap(
 				"select request_hash, response from idempotency_record where idempotency_key = ?", key);
 		if (!hash.equals(stored.get("request_hash"))) {
+			events.publishEvent(new ReviewSignal(ReviewType.KEY_REUSED, key, "The second request was different, so it was refused"));
 			throw new IdempotencyKeyReusedException(key);
 		}
+		events.publishEvent(new ReviewSignal(ReviewType.DUPLICATE_REQUEST, key, "The stored response was returned again"));
 		return json.readValue((String) stored.get("response"), responseType);
 	}
 

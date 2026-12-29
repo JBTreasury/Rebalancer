@@ -6,6 +6,9 @@ import java.util.UUID;
 import com.rebalancer.fills.v1.FillEvent;
 import com.rebalancer.messaging.InvalidEventException;
 import com.rebalancer.messaging.KafkaTopics;
+import com.rebalancer.review.ReviewSignal;
+import com.rebalancer.review.ReviewType;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
@@ -19,9 +22,12 @@ class OrderFillListener {
 
 	private final JdbcTemplate jdbc;
 
-	OrderFillListener(OrderRepository orders, JdbcTemplate jdbc) {
+	private final ApplicationEventPublisher events;
+
+	OrderFillListener(OrderRepository orders, JdbcTemplate jdbc, ApplicationEventPublisher events) {
 		this.orders = orders;
 		this.jdbc = jdbc;
+		this.events = events;
 	}
 
 	@KafkaListener(id = "order-fills", topics = KafkaTopics.FILLS)
@@ -41,6 +47,10 @@ class OrderFillListener {
 				Timestamp.from(event.getOccurredAt()));
 		if (inserted == 1) {
 			order.addFill(event.getQuantity());
+		}
+		else {
+			events.publishEvent(new ReviewSignal(ReviewType.DUPLICATE_FILL, event.getExecId(),
+					"A fill of " + event.getTicker() + " arrived again and was not applied"));
 		}
 	}
 
