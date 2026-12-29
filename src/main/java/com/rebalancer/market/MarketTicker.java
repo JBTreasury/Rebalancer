@@ -15,7 +15,8 @@ class MarketTicker {
 		this.simulation = simulation;
 	}
 
-	@Scheduled(fixedRate = 1000, initialDelay = 2000)
+	// Not fixedRate: that would replay every missed second at once after the computer wakes from sleep
+	@Scheduled(fixedDelay = 1000, initialDelay = 2000)
 	void tick() {
 		simulation.tick();
 	}

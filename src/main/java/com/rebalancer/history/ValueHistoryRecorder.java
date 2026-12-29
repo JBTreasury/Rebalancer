@@ -15,7 +15,7 @@ class ValueHistoryRecorder {
 		this.history = history;
 	}
 
-	@Scheduled(fixedRate = 1000, initialDelay = 2500)
+	@Scheduled(fixedDelay = 1000, initialDelay = 2500)
 	void record() {
 		history.record();
 	}
